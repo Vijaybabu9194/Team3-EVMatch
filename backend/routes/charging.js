@@ -1,7 +1,7 @@
 const express = require("express")
 const { query, param, body, validationResult } = require("express-validator")
 const ChargingStation = require("../models/ChargingStation")
-const auth = require("../middleware/auth")
+const { auth } = require("../middleware/auth")
 
 const router = express.Router()
 

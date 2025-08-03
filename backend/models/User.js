@@ -21,9 +21,9 @@ const userConfig = {
     }
   },
   roles: process.env.USER_ROLES?.split(',') || ["user", "admin"],
-  bodyTypes: process.env.BODY_TYPES?.split(',') || 
+  bodyTypes: process.env.BODY_TYPES?.split(',') ||
     ["Sedan", "SUV", "Hatchback", "Coupe", "Truck", "Convertible"],
-  chargingTypes: process.env.CHARGING_TYPES?.split(',') || 
+  chargingTypes: process.env.CHARGING_TYPES?.split(',') ||
     ["Level 1", "Level 2", "DC Fast", "Any"],
   limits: {
     viewHistory: parseInt(process.env.VIEW_HISTORY_LIMIT) || 50,
@@ -63,14 +63,14 @@ const createRangeSchema = () => ({
 
 // Dynamic notifications schema
 const createNotificationsSchema = () => {
-  const notificationTypes = process.env.NOTIFICATION_TYPES?.split(',') || 
+  const notificationTypes = process.env.NOTIFICATION_TYPES?.split(',') ||
     ['email', 'priceAlerts', 'newModels', 'newsletter']
-  
+
   const schema = {}
   notificationTypes.forEach(type => {
-    schema[type] = { 
-      type: Boolean, 
-      default: process.env[`${type.toUpperCase()}_DEFAULT`] === 'true' || false 
+    schema[type] = {
+      type: Boolean,
+      default: process.env[`${type.toUpperCase()}_DEFAULT`] === 'true' || false
     }
   })
   return schema
@@ -80,35 +80,35 @@ const userSchema = new mongoose.Schema(
   {
     firstName: {
       type: String,
-      required: userConfig.validation.name.required ? 
+      required: userConfig.validation.name.required ?
         [true, "First name is required"] : false,
       trim: true,
       minlength: [
-        userConfig.validation.name.minLength, 
+        userConfig.validation.name.minLength,
         `First name must be at least ${userConfig.validation.name.minLength} characters`
       ],
       maxlength: [
-        userConfig.validation.name.maxLength, 
+        userConfig.validation.name.maxLength,
         `First name cannot exceed ${userConfig.validation.name.maxLength} characters`
       ],
     },
     lastName: {
       type: String,
-      required: userConfig.validation.name.required ? 
+      required: userConfig.validation.name.required ?
         [true, "Last name is required"] : false,
       trim: true,
       minlength: [
-        userConfig.validation.name.minLength, 
+        userConfig.validation.name.minLength,
         `Last name must be at least ${userConfig.validation.name.minLength} characters`
       ],
       maxlength: [
-        userConfig.validation.name.maxLength, 
+        userConfig.validation.name.maxLength,
         `Last name cannot exceed ${userConfig.validation.name.maxLength} characters`
       ],
     },
     email: {
       type: String,
-      required: userConfig.validation.email.required ? 
+      required: userConfig.validation.email.required ?
         [true, "Email is required"] : false,
       unique: true,
       lowercase: true,
@@ -117,10 +117,10 @@ const userSchema = new mongoose.Schema(
     },
     password: {
       type: String,
-      required: userConfig.validation.password.required ? 
+      required: userConfig.validation.password.required ?
         [true, "Password is required"] : false,
       minlength: [
-        userConfig.validation.password.minLength, 
+        userConfig.validation.password.minLength,
         `Password must be at least ${userConfig.validation.password.minLength} characters`
       ],
       select: false,
@@ -148,6 +148,13 @@ const userSchema = new mongoose.Schema(
     emailVerificationExpires: Date,
     passwordResetToken: String,
     passwordResetExpires: Date,
+    // OTP fields for email verification
+    otp: String,
+    otpExpires: Date,
+    isOtpVerified: {
+      type: Boolean,
+      default: false,
+    },
     lastLogin: Date,
     loginCount: { type: Number, default: 0 },
     preferences: {
@@ -178,10 +185,10 @@ const userSchema = new mongoose.Schema(
       viewedCount: { type: Number, default: 0 },
       favoritesCount: { type: Number, default: 0 },
       comparisonsCount: { type: Number, default: 0 },
-      quizScore: { 
-        type: Number, 
-        min: 0, 
-        max: userConfig.limits.quizScoreMax 
+      quizScore: {
+        type: Number,
+        min: 0,
+        max: userConfig.limits.quizScoreMax
       },
     } : undefined,
     favoriteVehicles: [
@@ -220,10 +227,10 @@ const userSchema = new mongoose.Schema(
     ],
     quizResults: [
       {
-        score: { 
-          type: Number, 
-          min: 0, 
-          max: userConfig.limits.quizScoreMax 
+        score: {
+          type: Number,
+          min: 0,
+          max: userConfig.limits.quizScoreMax
         },
         recommendations: [String],
         completedAt: {
@@ -266,7 +273,7 @@ additionalIndexes.forEach(indexField => {
 })
 
 // API integration for external validation
-userSchema.pre('save', async function(next) {
+userSchema.pre('save', async function (next) {
   if (userConfig.features.enableExternalValidation && this.isNew) {
     try {
       const validationResponse = await fetch(process.env.USER_VALIDATION_API_URL, {
@@ -317,7 +324,7 @@ userSchema.pre("save", async function (next) {
 // Compare password method with API logging
 userSchema.methods.comparePassword = async function (candidatePassword) {
   const isMatch = await bcrypt.compare(candidatePassword, this.password)
-  
+
   // API call for login attempt logging
   if (process.env.LOGIN_LOGGING_API_URL) {
     try {
@@ -338,7 +345,7 @@ userSchema.methods.comparePassword = async function (candidatePassword) {
       console.error('Login logging API error:', error)
     }
   }
-  
+
   return isMatch
 }
 
@@ -361,7 +368,7 @@ userSchema.methods.generateAuthToken = function () {
   return jwt.sign(
     payload,
     process.env.JWT_SECRET,
-    { 
+    {
       expiresIn: userConfig.tokens.jwtExpiry,
       issuer: process.env.JWT_ISSUER || 'app',
       audience: process.env.JWT_AUDIENCE || 'users'
@@ -431,6 +438,48 @@ userSchema.methods.generatePasswordResetToken = function () {
   }
 
   return token
+}
+
+// Generate OTP for email verification
+userSchema.methods.generateOTP = function () {
+  // Generate 6-digit OTP
+  const otp = Math.floor(100000 + Math.random() * 900000).toString()
+
+  this.otp = otp
+  this.otpExpires = Date.now() + (10 * 60 * 1000) // 10 minutes expiry
+  this.isOtpVerified = false
+
+  return otp
+}
+
+// Verify OTP
+userSchema.methods.verifyOTP = function (candidateOTP) {
+  if (!this.otp || !this.otpExpires) {
+    return false
+  }
+
+  if (Date.now() > this.otpExpires) {
+    return false // OTP expired
+  }
+
+  if (this.otp !== candidateOTP) {
+    return false // OTP doesn't match
+  }
+
+  // OTP is valid
+  this.isOtpVerified = true
+  this.isEmailVerified = true
+  this.emailVerifiedAt = new Date()
+  this.otp = undefined
+  this.otpExpires = undefined
+
+  return true
+}
+
+// Clear OTP
+userSchema.methods.clearOTP = function () {
+  this.otp = undefined
+  this.otpExpires = undefined
 }
 
 // Virtual for full name
@@ -543,12 +592,12 @@ userSchema.methods.updateQuizResults = function (score, recommendations) {
 // Enhanced transform output with configurable fields
 userSchema.methods.toJSON = function () {
   const user = this.toObject()
-  
+
   // Remove sensitive fields
-  const sensitiveFields = process.env.USER_SENSITIVE_FIELDS?.split(',') || 
-    ['password', 'emailVerificationToken', 'emailVerificationExpires', 
-     'passwordResetToken', 'passwordResetExpires']
-  
+  const sensitiveFields = process.env.USER_SENSITIVE_FIELDS?.split(',') ||
+    ['password', 'emailVerificationToken', 'emailVerificationExpires',
+      'passwordResetToken', 'passwordResetExpires']
+
   sensitiveFields.forEach(field => {
     delete user[field]
   })

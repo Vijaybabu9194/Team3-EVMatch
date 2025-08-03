@@ -2,7 +2,7 @@ const express = require("express")
 const { body, param, query, validationResult } = require("express-validator")
 const Review = require("../models/Review")
 const Vehicle = require("../models/Vehicle")
-const auth = require("../middleware/auth")
+const { auth } = require("../middleware/auth")
 
 const router = express.Router()
 
@@ -12,7 +12,7 @@ const reviewConfig = {
     ratings: {
       min: parseInt(process.env.RATING_MIN) || 1,
       max: parseInt(process.env.RATING_MAX) || 5,
-      categories: process.env.REVIEW_RATING_CATEGORIES?.split(',') || 
+      categories: process.env.REVIEW_RATING_CATEGORIES?.split(',') ||
         ['overall', 'range', 'charging', 'technology', 'comfort', 'value']
     },
     title: {
@@ -35,10 +35,10 @@ const reviewConfig = {
     }
   },
   enums: {
-    sortFields: process.env.SORT_FIELDS?.split(',') || 
+    sortFields: process.env.SORT_FIELDS?.split(',') ||
       ["createdAt", "helpful_votes", "ratings.overall"],
     sortOrders: process.env.SORT_ORDERS?.split(',') || ["asc", "desc"],
-    usageTypes: process.env.USAGE_TYPES?.split(',') || 
+    usageTypes: process.env.USAGE_TYPES?.split(',') ||
       ["daily_commute", "weekend_trips", "long_distance", "city_driving", "mixed"]
   },
   defaults: {
@@ -76,7 +76,7 @@ const reviewConfig = {
 // API integration helper
 const callExternalAPI = async (endpoint, data, method = 'POST') => {
   if (!endpoint) return null
-  
+
   try {
     const response = await fetch(endpoint, {
       method,
@@ -86,7 +86,7 @@ const callExternalAPI = async (endpoint, data, method = 'POST') => {
       },
       body: JSON.stringify(data)
     })
-    
+
     if (response.ok) {
       return await response.json()
     }
@@ -99,7 +99,7 @@ const callExternalAPI = async (endpoint, data, method = 'POST') => {
 // Dynamic validation rules builder
 const createValidationRules = (type) => {
   const rules = []
-  
+
   switch (type) {
     case 'getReviews':
       rules.push(
@@ -108,9 +108,9 @@ const createValidationRules = (type) => {
           .isInt({ min: reviewConfig.validation.pagination.minPage })
           .withMessage(`Page must be at least ${reviewConfig.validation.pagination.minPage}`),
         query("limit").optional()
-          .isInt({ 
-            min: reviewConfig.validation.pagination.minLimit, 
-            max: reviewConfig.validation.pagination.maxLimit 
+          .isInt({
+            min: reviewConfig.validation.pagination.minLimit,
+            max: reviewConfig.validation.pagination.maxLimit
           })
           .withMessage(`Limit must be ${reviewConfig.validation.pagination.minLimit}-${reviewConfig.validation.pagination.maxLimit}`),
         query("sortBy").optional().isIn(reviewConfig.enums.sortFields)
@@ -119,20 +119,20 @@ const createValidationRules = (type) => {
           .withMessage(`Sort order must be one of: ${reviewConfig.enums.sortOrders.join(', ')}`)
       )
       break
-      
+
     case 'createReview':
       rules.push(
         body("vehicle").isMongoId().withMessage("Valid vehicle ID is required"),
         body("title").trim()
-          .isLength({ 
-            min: reviewConfig.validation.title.minLength, 
-            max: reviewConfig.validation.title.maxLength 
+          .isLength({
+            min: reviewConfig.validation.title.minLength,
+            max: reviewConfig.validation.title.maxLength
           })
           .withMessage(`Title must be ${reviewConfig.validation.title.minLength}-${reviewConfig.validation.title.maxLength} characters`),
         body("content").trim()
-          .isLength({ 
-            min: reviewConfig.validation.content.minLength, 
-            max: reviewConfig.validation.content.maxLength 
+          .isLength({
+            min: reviewConfig.validation.content.minLength,
+            max: reviewConfig.validation.content.maxLength
           })
           .withMessage(`Content must be ${reviewConfig.validation.content.minLength}-${reviewConfig.validation.content.maxLength} characters`),
         body("pros").optional()
@@ -149,46 +149,46 @@ const createValidationRules = (type) => {
           .isIn(reviewConfig.enums.usageTypes)
           .withMessage(`Usage type must be one of: ${reviewConfig.enums.usageTypes.join(', ')}`)
       )
-      
+
       // Dynamic rating validations
       reviewConfig.validation.ratings.categories.forEach(category => {
         const isRequired = category === 'overall'
         rules.push(
           body(`ratings.${category}`)
-            [isRequired ? 'exists' : 'optional']()
-            .isInt({ 
-              min: reviewConfig.validation.ratings.min, 
-              max: reviewConfig.validation.ratings.max 
+          [isRequired ? 'exists' : 'optional']()
+            .isInt({
+              min: reviewConfig.validation.ratings.min,
+              max: reviewConfig.validation.ratings.max
             })
             .withMessage(`${category} rating must be ${reviewConfig.validation.ratings.min}-${reviewConfig.validation.ratings.max}`)
         )
       })
       break
-      
+
     case 'updateReview':
       rules.push(
         param("id").isMongoId().withMessage("Invalid review ID"),
         body("ratings.overall")
-          .isInt({ 
-            min: reviewConfig.validation.ratings.min, 
-            max: reviewConfig.validation.ratings.max 
+          .isInt({
+            min: reviewConfig.validation.ratings.min,
+            max: reviewConfig.validation.ratings.max
           })
           .withMessage(`Overall rating must be ${reviewConfig.validation.ratings.min}-${reviewConfig.validation.ratings.max}`),
         body("title").trim()
-          .isLength({ 
-            min: reviewConfig.validation.title.minLength, 
-            max: reviewConfig.validation.title.maxLength 
+          .isLength({
+            min: reviewConfig.validation.title.minLength,
+            max: reviewConfig.validation.title.maxLength
           })
           .withMessage(`Title must be ${reviewConfig.validation.title.minLength}-${reviewConfig.validation.title.maxLength} characters`),
         body("content").trim()
-          .isLength({ 
-            min: reviewConfig.validation.content.minLength, 
-            max: reviewConfig.validation.content.maxLength 
+          .isLength({
+            min: reviewConfig.validation.content.minLength,
+            max: reviewConfig.validation.content.maxLength
           })
           .withMessage(`Content must be ${reviewConfig.validation.content.minLength}-${reviewConfig.validation.content.maxLength} characters`)
       )
       break
-      
+
     case 'deleteReview':
     case 'helpfulVote':
       rules.push(
@@ -196,7 +196,7 @@ const createValidationRules = (type) => {
       )
       break
   }
-  
+
   return rules
 }
 
@@ -205,14 +205,14 @@ const checkPermissions = async (action, userId, reviewId = null, userRole = null
   if (!reviewConfig.permissions.enablePermissionAPI) {
     return { allowed: true }
   }
-  
+
   const permissionResult = await callExternalAPI(process.env.REVIEW_PERMISSION_API_URL, {
     action,
     userId,
     reviewId,
     userRole
   })
-  
+
   return permissionResult || { allowed: false, reason: 'Permission check failed' }
 }
 
@@ -229,11 +229,11 @@ router.get("/vehicle/:vehicleId", createValidationRules('getReviews'), async (re
     }
 
     const { vehicleId } = req.params
-    const { 
-      page = reviewConfig.defaults.page, 
-      limit = reviewConfig.validation.pagination.defaultLimit, 
-      sortBy = reviewConfig.defaults.sortBy, 
-      sortOrder = reviewConfig.defaults.sortOrder 
+    const {
+      page = reviewConfig.defaults.page,
+      limit = reviewConfig.validation.pagination.defaultLimit,
+      sortBy = reviewConfig.defaults.sortBy,
+      sortOrder = reviewConfig.defaults.sortOrder
     } = req.query
 
     // Check if vehicle exists
@@ -247,7 +247,7 @@ router.get("/vehicle/:vehicleId", createValidationRules('getReviews'), async (re
 
     // Build dynamic query
     const query = { vehicle: vehicleId, isActive: true }
-    
+
     // Additional filters from environment
     const additionalFilters = process.env.REVIEW_ADDITIONAL_FILTERS
     if (additionalFilters) {
@@ -291,11 +291,11 @@ router.get("/vehicle/:vehicleId", createValidationRules('getReviews'), async (re
     }
 
     // Build response dynamically
-    const responseFields = process.env.REVIEW_RESPONSE_FIELDS?.split(',') || 
+    const responseFields = process.env.REVIEW_RESPONSE_FIELDS?.split(',') ||
       ['reviews', 'pagination']
-    
+
     const responseData = {}
-    
+
     if (responseFields.includes('reviews')) {
       responseData.reviews = reviews
     }
@@ -524,7 +524,7 @@ router.put("/:id", createValidationRules('updateReview'), auth, async (req, res)
     // Check ownership and permissions
     if (reviewConfig.permissions.enableOwnershipCheck) {
       const permissionCheck = await checkPermissions('update', req.user.userId, req.params.id, req.user.role)
-      
+
       if (!permissionCheck.allowed && review.user.toString() !== req.user.userId) {
         return res.status(403).json({
           success: false,
@@ -535,7 +535,7 @@ router.put("/:id", createValidationRules('updateReview'), auth, async (req, res)
 
     // Update review with dynamic fields
     const { ratings, title, content, pros, cons, ownership } = req.body
-    const updateFields = process.env.REVIEW_UPDATE_FIELDS?.split(',') || 
+    const updateFields = process.env.REVIEW_UPDATE_FIELDS?.split(',') ||
       ['ratings', 'title', 'content', 'pros', 'cons', 'ownership']
 
     if (updateFields.includes('ratings')) review.ratings = ratings
@@ -620,10 +620,10 @@ router.delete("/:id", createValidationRules('deleteReview'), auth, async (req, r
     // Check permissions
     const isOwner = review.user.toString() === req.user.userId
     const isAdmin = req.user.role === reviewConfig.permissions.adminRole
-    
+
     if (reviewConfig.permissions.enableOwnershipCheck && !isOwner && !isAdmin) {
       const permissionCheck = await checkPermissions('delete', req.user.userId, req.params.id, req.user.role)
-      
+
       if (!permissionCheck.allowed) {
         return res.status(403).json({
           success: false,
@@ -798,13 +798,13 @@ router.post("/:id/helpful", createValidationRules('helpfulVote'), auth, async (r
 })
 
 // Additional route: Report review
-router.post("/:id/report", 
+router.post("/:id/report",
   [
     param("id").isMongoId().withMessage("Invalid review ID"),
     body("reason").notEmpty().withMessage("Report reason is required"),
     body("details").optional().isString()
-  ], 
-  auth, 
+  ],
+  auth,
   async (req, res) => {
     try {
       const errors = validationResult(req)

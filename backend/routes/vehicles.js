@@ -1,7 +1,7 @@
 const express = require("express")
 const { query, param, body, validationResult } = require("express-validator")
 const Vehicle = require("../models/Vehicle")
-const auth = require("../middleware/auth")
+const { auth } = require("../middleware/auth")
 const optionalAuth = require("../middleware/optionalAuth")
 
 const router = express.Router()
@@ -23,9 +23,9 @@ const vehicleConfig = {
     }
   },
   enums: {
-    bodyTypes: process.env.BODY_TYPES?.split(',') || 
+    bodyTypes: process.env.BODY_TYPES?.split(',') ||
       ["sedan", "suv", "hatchback", "coupe", "truck", "wagon", "convertible"],
-    sortFields: process.env.SORT_FIELDS?.split(',') || 
+    sortFields: process.env.SORT_FIELDS?.split(',') ||
       ["price", "range", "rating", "name", "year"],
     sortOrders: process.env.SORT_ORDERS?.split(',') || ["asc", "desc"]
   },
@@ -59,7 +59,7 @@ const vehicleConfig = {
     fetchError: process.env.FETCH_ERROR_MESSAGE || "Failed to fetch vehicles"
   },
   search: {
-    fields: process.env.SEARCH_FIELDS?.split(',') || 
+    fields: process.env.SEARCH_FIELDS?.split(',') ||
       ['make', 'model', 'features.standard', 'features.optional'],
     enableFuzzySearch: process.env.ENABLE_FUZZY_SEARCH === 'true'
   }
@@ -68,7 +68,7 @@ const vehicleConfig = {
 // API integration helper
 const callExternalAPI = async (endpoint, data, method = 'POST') => {
   if (!endpoint) return null
-  
+
   try {
     const response = await fetch(endpoint, {
       method,
@@ -78,7 +78,7 @@ const callExternalAPI = async (endpoint, data, method = 'POST') => {
       },
       body: JSON.stringify(data)
     })
-    
+
     if (response.ok) {
       return await response.json()
     }
@@ -91,7 +91,7 @@ const callExternalAPI = async (endpoint, data, method = 'POST') => {
 // Dynamic validation rules builder
 const createValidationRules = (type) => {
   const rules = []
-  
+
   switch (type) {
     case 'getVehicles':
       rules.push(
@@ -99,9 +99,9 @@ const createValidationRules = (type) => {
           .isInt({ min: vehicleConfig.validation.pagination.minPage })
           .withMessage(`Page must be at least ${vehicleConfig.validation.pagination.minPage}`),
         query("limit").optional()
-          .isInt({ 
-            min: vehicleConfig.validation.pagination.minLimit, 
-            max: vehicleConfig.validation.pagination.maxLimit 
+          .isInt({
+            min: vehicleConfig.validation.pagination.minLimit,
+            max: vehicleConfig.validation.pagination.maxLimit
           })
           .withMessage(`Limit must be between ${vehicleConfig.validation.pagination.minLimit} and ${vehicleConfig.validation.pagination.maxLimit}`),
         query("make").optional().isString().trim(),
@@ -125,7 +125,7 @@ const createValidationRules = (type) => {
           .withMessage(`Sort order must be one of: ${vehicleConfig.enums.sortOrders.join(', ')}`)
       )
       break
-      
+
     case 'getVehicleById':
     case 'addFavorite':
     case 'removeFavorite':
@@ -134,16 +134,16 @@ const createValidationRules = (type) => {
       )
       break
   }
-  
+
   return rules
 }
 
 // Build dynamic filter object
 const buildSearchFilter = (queryParams) => {
-  const { 
-    make, bodyType, minPrice, maxPrice, minRange, maxRange, search 
+  const {
+    make, bodyType, minPrice, maxPrice, minRange, maxRange, search
   } = queryParams
-  
+
   const filter = { isActive: true }
 
   // Make filter with fuzzy search option
@@ -200,7 +200,7 @@ const buildSearchFilter = (queryParams) => {
 const buildSortObject = (sortBy, sortOrder) => {
   const sort = {}
   const order = sortOrder === "desc" ? -1 : 1
-  
+
   const sortMappings = process.env.SORT_MAPPINGS ? JSON.parse(process.env.SORT_MAPPINGS) : {
     price: "price.msrp",
     range: "specifications.range.epa",
@@ -208,9 +208,9 @@ const buildSortObject = (sortBy, sortOrder) => {
     year: "year",
     name: ["make", "model"]
   }
-  
+
   const sortField = sortMappings[sortBy] || sortMappings.name
-  
+
   if (Array.isArray(sortField)) {
     sortField.forEach(field => {
       sort[field] = order
@@ -218,7 +218,7 @@ const buildSortObject = (sortBy, sortOrder) => {
   } else {
     sort[sortField] = order
   }
-  
+
   return sort
 }
 
@@ -252,7 +252,7 @@ router.get("/", createValidationRules('getVehicles'), async (req, res) => {
         query: search,
         filters: filter
       }, 'GET')
-      
+
       if (suggestions?.enhancedQuery) {
         Object.assign(filter, suggestions.enhancedQuery)
       }
@@ -290,11 +290,11 @@ router.get("/", createValidationRules('getVehicles'), async (req, res) => {
     }
 
     // Build response dynamically
-    const responseFields = process.env.VEHICLE_RESPONSE_FIELDS?.split(',') || 
+    const responseFields = process.env.VEHICLE_RESPONSE_FIELDS?.split(',') ||
       ['vehicles', 'pagination']
-    
+
     const responseData = {}
-    
+
     if (responseFields.includes('vehicles')) {
       responseData.vehicles = vehicles
     }
@@ -382,14 +382,14 @@ router.get("/:id", createValidationRules('getVehicleById'), optionalAuth, async 
     // Calculate match score if user is authenticated
     let matchScore = null
     let matchReasons = []
-    
+
     if (req.user && vehicleConfig.features.enableMatchScoring) {
       const User = require("../models/User")
       const user = await User.findById(req.user.userId)
-      
+
       if (user && user.preferences) {
         matchScore = vehicle.calculateMatchScore(user.preferences)
-        
+
         // Get match reasons from external API
         const matchAnalysis = await callExternalAPI(process.env.MATCH_ANALYSIS_API_URL, {
           userId: user._id,
@@ -397,7 +397,7 @@ router.get("/:id", createValidationRules('getVehicleById'), optionalAuth, async 
           preferences: user.preferences,
           vehicleSpecs: vehicle.specifications
         })
-        
+
         if (matchAnalysis?.reasons) {
           matchReasons = matchAnalysis.reasons
         }
@@ -414,7 +414,7 @@ router.get("/:id", createValidationRules('getVehicleById'), optionalAuth, async 
         priceRange: vehicle.price.msrp,
         limit: parseInt(process.env.SIMILAR_VEHICLES_LIMIT) || 4
       }, 'GET')
-      
+
       if (similarData?.vehicles) {
         similarVehicles = similarData.vehicles
       }
@@ -435,11 +435,11 @@ router.get("/:id", createValidationRules('getVehicleById'), optionalAuth, async 
     }
 
     // Build response dynamically
-    const responseFields = process.env.VEHICLE_DETAIL_RESPONSE_FIELDS?.split(',') || 
+    const responseFields = process.env.VEHICLE_DETAIL_RESPONSE_FIELDS?.split(',') ||
       ['vehicle', 'matchScore']
-    
+
     const responseData = {}
-    
+
     if (responseFields.includes('vehicle')) {
       responseData.vehicle = vehicle
     }
@@ -455,7 +455,7 @@ router.get("/:id", createValidationRules('getVehicleById'), optionalAuth, async 
     if (responseFields.includes('isFavorited') && req.user) {
       const User = require("../models/User")
       const user = await User.findById(req.user.userId)
-      responseData.isFavorited = user?.favoriteVehicles?.some(fav => 
+      responseData.isFavorited = user?.favoriteVehicles?.some(fav =>
         fav.vehicleId?.toString() === vehicle._id.toString()
       ) || false
     }
@@ -514,7 +514,7 @@ router.get("/recommendations/for-me", auth, async (req, res) => {
         preferences: user.preferences,
         limit: vehicleConfig.limits.recommendationVehicles
       }, 'GET')
-      
+
       if (externalRecs?.recommendations) {
         recommendations = externalRecs.recommendations
       }
@@ -536,19 +536,19 @@ router.get("/recommendations/for-me", auth, async (req, res) => {
 
       // Vehicle type filter with similar types
       if (user.preferences.vehicleType) {
-        const similarTypes = process.env.SIMILAR_VEHICLE_TYPES ? 
+        const similarTypes = process.env.SIMILAR_VEHICLE_TYPES ?
           JSON.parse(process.env.SIMILAR_VEHICLE_TYPES) : {
             sedan: ["hatchback"],
             suv: ["wagon"],
             hatchback: ["sedan"],
             wagon: ["suv"]
           }
-        
+
         const typeOptions = [user.preferences.vehicleType]
         if (similarTypes[user.preferences.vehicleType]) {
           typeOptions.push(...similarTypes[user.preferences.vehicleType])
         }
-        
+
         filter.bodyType = { $in: typeOptions }
       }
 
@@ -572,7 +572,7 @@ router.get("/recommendations/for-me", auth, async (req, res) => {
         recommendations: recommendations.map(r => r.vehicle?._id || r.vehicleId),
         preferences: user.preferences
       })
-      
+
       if (insights?.enhancedRecommendations) {
         recommendations = insights.enhancedRecommendations
       }
@@ -590,11 +590,11 @@ router.get("/recommendations/for-me", auth, async (req, res) => {
     }
 
     // Build response dynamically
-    const responseFields = process.env.RECOMMENDATION_RESPONSE_FIELDS?.split(',') || 
+    const responseFields = process.env.RECOMMENDATION_RESPONSE_FIELDS?.split(',') ||
       ['recommendations', 'userPreferences']
-    
+
     const responseData = {}
-    
+
     if (responseFields.includes('recommendations')) {
       responseData.recommendations = recommendations
     }
@@ -602,7 +602,7 @@ router.get("/recommendations/for-me", auth, async (req, res) => {
       responseData.userPreferences = user.preferences
     }
     if (responseFields.includes('recommendationStrategy')) {
-      responseData.recommendationStrategy = vehicleConfig.features.enableExternalRecommendations ? 
+      responseData.recommendationStrategy = vehicleConfig.features.enableExternalRecommendations ?
         'external' : 'internal'
     }
     if (responseFields.includes('personalizedInsights')) {
@@ -671,7 +671,7 @@ router.post("/:id/favorite", createValidationRules('addFavorite'), auth, async (
     const user = await User.findById(req.user.userId)
 
     // Check if already favorited using the User model method
-    const isAlreadyFavorited = user.favoriteVehicles.some(fav => 
+    const isAlreadyFavorited = user.favoriteVehicles.some(fav =>
       fav.vehicleId?.toString() === vehicleId
     )
 
@@ -760,7 +760,7 @@ router.delete("/:id/favorite", createValidationRules('removeFavorite'), auth, as
     const user = await User.findById(req.user.userId)
 
     // Check if in favorites
-    const isInFavorites = user.favoriteVehicles.some(fav => 
+    const isInFavorites = user.favoriteVehicles.some(fav =>
       fav.vehicleId?.toString() === vehicleId
     )
 
@@ -835,11 +835,11 @@ router.get("/popular/trending", async (req, res) => {
     // External trending API
     if (process.env.TRENDING_VEHICLES_API_URL) {
       const trendingData = await callExternalAPI(
-        process.env.TRENDING_VEHICLES_API_URL, 
-        { limit: vehicleConfig.limits.popularVehicles }, 
+        process.env.TRENDING_VEHICLES_API_URL,
+        { limit: vehicleConfig.limits.popularVehicles },
         'GET'
       )
-      
+
       if (trendingData?.vehicles) {
         vehicles = trendingData.vehicles
       }
@@ -848,12 +848,12 @@ router.get("/popular/trending", async (req, res) => {
     // Fallback to internal trending logic
     if (vehicles.length === 0) {
       // Dynamic sort criteria
-      const sortCriteria = process.env.TRENDING_SORT_CRITERIA ? 
-        JSON.parse(process.env.TRENDING_SORT_CRITERIA) : 
+      const sortCriteria = process.env.TRENDING_SORT_CRITERIA ?
+        JSON.parse(process.env.TRENDING_SORT_CRITERIA) :
         { "metadata.views": -1, "ratings.overall": -1 }
 
       // Dynamic select fields
-      const selectFields = process.env.TRENDING_SELECT_FIELDS || 
+      const selectFields = process.env.TRENDING_SELECT_FIELDS ||
         "make model year price.msrp specifications.range.epa ratings images"
 
       vehicles = await Vehicle.find({ isActive: true })
@@ -867,7 +867,7 @@ router.get("/popular/trending", async (req, res) => {
       const enhancements = await callExternalAPI(process.env.TRENDING_ENHANCEMENT_API_URL, {
         vehicles: vehicles.map(v => v._id)
       })
-      
+
       if (enhancements?.enhancedVehicles) {
         vehicles = enhancements.enhancedVehicles
       }

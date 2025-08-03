@@ -5,7 +5,7 @@ const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:5000/api"
 const apiRequest = async (endpoint, options = {}) => {
   try {
     const token = localStorage.getItem("authToken") || sessionStorage.getItem("authToken")
-    
+
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
       headers: {
         'Content-Type': 'application/json',
@@ -14,13 +14,13 @@ const apiRequest = async (endpoint, options = {}) => {
       },
       ...options
     })
-    
+
     const data = await response.json()
-    
+
     if (!response.ok) {
       throw new Error(data.message || `HTTP error! status: ${response.status}`)
     }
-    
+
     return data
   } catch (error) {
     console.error(`API request failed: ${endpoint}`, error)
@@ -35,15 +35,15 @@ let authToken = null
 // Initialize dashboard
 document.addEventListener("DOMContentLoaded", async () => {
   console.log("Dashboard loading...")
-  
+
   try {
     // Show loading state
     showLoadingState()
-    
+
     await checkAuthentication()
     await loadDashboardData()
     setupEventListeners()
-    
+
     // Hide loading state
     hideLoadingState()
   } catch (error) {
@@ -74,18 +74,18 @@ async function checkAuthentication() {
     if (response.success) {
       currentUser = response.data.user
       console.log("User authenticated successfully:", currentUser.email)
-      
+
       // Update stored user data
       const storage = localStorage.getItem("authToken") ? localStorage : sessionStorage
       storage.setItem("user", JSON.stringify(currentUser))
-      
+
       updateUserInterface()
     } else {
       throw new Error(response.message || 'Authentication failed')
     }
   } catch (error) {
     console.error("Authentication check failed:", error)
-    
+
     // Clear invalid token
     clearAuthData()
     redirectToLogin()
@@ -169,7 +169,7 @@ async function loadUserStats() {
     }
   } catch (error) {
     console.error("Failed to load user stats:", error)
-    
+
     // Try to load from cache
     const cachedStats = getCachedStats()
     if (cachedStats) {
@@ -214,11 +214,11 @@ function getCachedStats() {
   try {
     const cached = localStorage.getItem('cachedUserStats')
     const timestamp = localStorage.getItem('cachedUserStatsTimestamp')
-    
+
     if (cached && timestamp) {
       const age = Date.now() - parseInt(timestamp)
       const maxAge = 30 * 60 * 1000 // 30 minutes
-      
+
       if (age < maxAge) {
         return JSON.parse(cached)
       }
@@ -226,7 +226,7 @@ function getCachedStats() {
   } catch (error) {
     console.warn("Failed to get cached stats:", error)
   }
-  
+
   return null
 }
 
@@ -271,7 +271,7 @@ async function loadPopularEVs() {
     }
   } catch (error) {
     console.error("Failed to load popular EVs:", error)
-    
+
     // Try to load from cache
     const cachedEVs = getCachedPopularEVs()
     if (cachedEVs) {
@@ -302,11 +302,11 @@ function getCachedPopularEVs() {
   try {
     const cached = localStorage.getItem('cachedPopularEVs')
     const timestamp = localStorage.getItem('cachedPopularEVsTimestamp')
-    
+
     if (cached && timestamp) {
       const age = Date.now() - parseInt(timestamp)
       const maxAge = 60 * 60 * 1000 // 1 hour
-      
+
       if (age < maxAge) {
         return JSON.parse(cached)
       }
@@ -314,7 +314,7 @@ function getCachedPopularEVs() {
   } catch (error) {
     console.warn("Failed to get cached popular EVs:", error)
   }
-  
+
   return null
 }
 
@@ -370,7 +370,7 @@ async function loadRecentActivity() {
     }
   } catch (error) {
     console.error("Failed to load recent activity:", error)
-    
+
     // Try to load from cache
     const cachedActivity = getCachedActivity()
     if (cachedActivity) {
@@ -401,11 +401,11 @@ function getCachedActivity() {
   try {
     const cached = localStorage.getItem('cachedActivity')
     const timestamp = localStorage.getItem('cachedActivityTimestamp')
-    
+
     if (cached && timestamp) {
       const age = Date.now() - parseInt(timestamp)
       const maxAge = 15 * 60 * 1000 // 15 minutes
-      
+
       if (age < maxAge) {
         return JSON.parse(cached)
       }
@@ -413,7 +413,7 @@ function getCachedActivity() {
   } catch (error) {
     console.warn("Failed to get cached activity:", error)
   }
-  
+
   return null
 }
 
@@ -457,20 +457,20 @@ function createActivityItem(activity) {
 // Format time ago
 function formatTimeAgo(timestamp) {
   if (!timestamp) return "Unknown time"
-  
+
   const now = new Date()
   const past = new Date(timestamp)
   const diffMs = now - past
-  
+
   const minutes = Math.floor(diffMs / 60000)
   const hours = Math.floor(minutes / 60)
   const days = Math.floor(hours / 24)
-  
+
   if (minutes < 1) return "Just now"
   if (minutes < 60) return `${minutes}m ago`
   if (hours < 24) return `${hours}h ago`
   if (days < 7) return `${days}d ago`
-  
+
   return past.toLocaleDateString()
 }
 
@@ -479,10 +479,16 @@ function setupEventListeners() {
   const userAvatar = document.getElementById("userAvatar")
   const userDropdown = document.getElementById("userDropdown")
 
+  console.log("Setting up event listeners...");
+  console.log("User avatar element:", userAvatar);
+  console.log("User dropdown element:", userDropdown);
+
   if (userAvatar && userDropdown) {
     userAvatar.addEventListener("click", (e) => {
+      console.log("User avatar clicked!");
       e.stopPropagation()
       userDropdown.classList.toggle("show")
+      console.log("Dropdown classes after toggle:", userDropdown.className);
     })
 
     document.addEventListener("click", () => {
@@ -490,8 +496,11 @@ function setupEventListeners() {
     })
 
     userDropdown.addEventListener("click", (e) => {
+      console.log("Dropdown clicked!");
       e.stopPropagation()
     })
+  } else {
+    console.log("Error: Could not find user avatar or dropdown elements");
   }
 
   // Setup quick action buttons
@@ -520,7 +529,7 @@ async function viewEVDetails(evId) {
   try {
     // Track activity
     await trackActivity("view", evId)
-    
+
     // Navigate to EV details page
     window.location.href = `vehicle-details.html?id=${evId}`
   } catch (error) {
@@ -548,7 +557,13 @@ async function trackActivity(type, itemId) {
 
 // Navigation functions
 function openProfile() {
-  window.location.href = "profile.html"
+  console.log("Profile button clicked - redirecting to profile.html");
+  try {
+    window.location.href = "profile.html";
+  } catch (error) {
+    console.error("Error opening profile:", error);
+    alert("Error opening profile: " + error.message);
+  }
 }
 
 function openFavorites() {
@@ -583,17 +598,17 @@ async function performLogout() {
 
     clearAuthData()
     showSuccessMessage("Logged out successfully!")
-    
+
     setTimeout(() => {
       redirectToLogin()
     }, 1500)
   } catch (error) {
     console.error("Logout request failed:", error)
-    
+
     // Clear data anyway
     clearAuthData()
     showSuccessMessage("Logged out successfully!")
-    
+
     setTimeout(() => {
       redirectToLogin()
     }, 1500)
@@ -606,7 +621,7 @@ function clearAuthData() {
   sessionStorage.removeItem("authToken")
   localStorage.removeItem("user")
   sessionStorage.removeItem("user")
-  
+
   // Clear cached data
   localStorage.removeItem("cachedUserStats")
   localStorage.removeItem("cachedPopularEVs")
@@ -621,7 +636,7 @@ function redirectToLogin() {
 // Loading states
 function showLoadingState() {
   const container = document.querySelector('.dashboard-container') || document.body
-  
+
   const loadingDiv = document.createElement('div')
   loadingDiv.id = 'dashboardLoadingState'
   loadingDiv.innerHTML = `
@@ -632,7 +647,7 @@ function showLoadingState() {
       </div>
     </div>
   `
-  
+
   container.appendChild(loadingDiv)
 }
 

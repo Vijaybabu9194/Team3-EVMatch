@@ -2,7 +2,7 @@ const express = require("express")
 const { body, validationResult } = require("express-validator")
 const User = require("../models/User")
 const Vehicle = require("../models/Vehicle")
-const auth = require("../middleware/auth")
+const { auth } = require("../middleware/auth")
 
 const router = express.Router()
 
@@ -90,9 +90,9 @@ const createValidationRules = () => {
       case '4': // Range importance
         rules.push(
           body(`answers.${answerKey}`)
-            .isInt({ 
-              min: quizConfig.validation.answers.rangeImportance.min, 
-              max: quizConfig.validation.answers.rangeImportance.max 
+            .isInt({
+              min: quizConfig.validation.answers.rangeImportance.min,
+              max: quizConfig.validation.answers.rangeImportance.max
             })
             .withMessage(`Range importance must be ${quizConfig.validation.answers.rangeImportance.min}-${quizConfig.validation.answers.rangeImportance.max}`)
         )
@@ -100,9 +100,9 @@ const createValidationRules = () => {
       case '8': // Tech importance
         rules.push(
           body(`answers.${answerKey}`)
-            .isInt({ 
-              min: quizConfig.validation.answers.techImportance.min, 
-              max: quizConfig.validation.answers.techImportance.max 
+            .isInt({
+              min: quizConfig.validation.answers.techImportance.min,
+              max: quizConfig.validation.answers.techImportance.max
             })
             .withMessage(`Tech importance must be ${quizConfig.validation.answers.techImportance.min}-${quizConfig.validation.answers.techImportance.max}`)
         )
@@ -120,7 +120,7 @@ const createValidationRules = () => {
 // API integration helper
 const callExternalAPI = async (endpoint, data, method = 'POST') => {
   if (!endpoint) return null
-  
+
   try {
     const response = await fetch(endpoint, {
       method,
@@ -130,7 +130,7 @@ const callExternalAPI = async (endpoint, data, method = 'POST') => {
       },
       body: JSON.stringify(data)
     })
-    
+
     if (response.ok) {
       return await response.json()
     }
@@ -157,7 +157,7 @@ function processQuizAnswers(answers) {
   // Range and tech importance with dynamic keys
   Object.keys(answers).forEach(key => {
     const answerValue = answers[key]
-    
+
     // Dynamic importance mapping
     if (key === '4' && answerValue) {
       preferences.rangeImportance = Number.parseInt(answerValue)
@@ -165,7 +165,7 @@ function processQuizAnswers(answers) {
     if (key === '8' && answerValue) {
       preferences.techImportance = Number.parseInt(answerValue)
     }
-    
+
     // Dynamic feature arrays
     if (Array.isArray(answerValue)) {
       if (key === '6') {
@@ -287,7 +287,7 @@ function calculateMatchScore(vehicle, preferences) {
 
   // Budget matching with configurable weight
   if (preferences.budget) {
-    const effectivePrice = vehicle.price.msrp - 
+    const effectivePrice = vehicle.price.msrp -
       (vehicle.price.incentives.federal + vehicle.price.incentives.state + vehicle.price.incentives.local)
 
     if (effectivePrice >= preferences.budget.min && effectivePrice <= preferences.budget.max) {
@@ -309,9 +309,9 @@ function calculateMatchScore(vehicle, preferences) {
   // Range importance with configurable weight and baseline
   if (preferences.rangeImportance) {
     const rangeScore = Math.min(
-      (vehicle.specifications.range.epa / quizConfig.scoring.rangeBaseline) * 
-      preferences.rangeImportance * 
-      (quizConfig.scoring.rangeWeight / 10), 
+      (vehicle.specifications.range.epa / quizConfig.scoring.rangeBaseline) *
+      preferences.rangeImportance *
+      (quizConfig.scoring.rangeWeight / 10),
       quizConfig.scoring.rangeWeight
     )
     score += rangeScore
@@ -319,9 +319,9 @@ function calculateMatchScore(vehicle, preferences) {
 
   // Technology importance with configurable weight
   if (preferences.techImportance) {
-    const techScore = (vehicle.techScore / 100) * 
-                     preferences.techImportance * 
-                     (quizConfig.scoring.techWeight / 10)
+    const techScore = (vehicle.techScore / 100) *
+      preferences.techImportance *
+      (quizConfig.scoring.techWeight / 10)
     score += techScore
   }
 
@@ -337,7 +337,7 @@ function generateMatchReasons(vehicle, preferences) {
 
   // Budget reasons
   if (preferences.budget) {
-    const effectivePrice = vehicle.price.msrp - 
+    const effectivePrice = vehicle.price.msrp -
       (vehicle.price.incentives.federal + vehicle.price.incentives.state + vehicle.price.incentives.local)
 
     if (effectivePrice <= preferences.budget.max) {
@@ -419,16 +419,16 @@ router.post("/submit", createValidationRules(), auth, async (req, res) => {
         currentPreferences: preferences,
         previousQuizResults: user.quizResults
       })
-      
+
       if (personalizedPrefs?.adjustedPreferences) {
         Object.assign(preferences, personalizedPrefs.adjustedPreferences)
       }
     }
 
     // Update user preferences dynamically
-    const preferencesToUpdate = process.env.PREFERENCE_UPDATE_FIELDS?.split(',') || 
+    const preferencesToUpdate = process.env.PREFERENCE_UPDATE_FIELDS?.split(',') ||
       ['budget', 'vehicleType', 'rangeImportance', 'techImportance']
-    
+
     preferencesToUpdate.forEach(field => {
       if (preferences[field] !== undefined) {
         user.preferences[field] = preferences[field]
@@ -447,9 +447,9 @@ router.post("/submit", createValidationRules(), auth, async (req, res) => {
     }
 
     // Dynamic recommendation storage
-    const recommendationFields = process.env.RECOMMENDATION_STORAGE_FIELDS?.split(',') || 
+    const recommendationFields = process.env.RECOMMENDATION_STORAGE_FIELDS?.split(',') ||
       ['vehicleId', 'score', 'matchReasons']
-    
+
     quizResult.recommendations = recommendations.map((rec) => {
       const recommendation = {}
       if (recommendationFields.includes('vehicleId')) recommendation.vehicleId = rec.vehicle._id
@@ -490,9 +490,9 @@ router.post("/submit", createValidationRules(), auth, async (req, res) => {
     }
 
     // Build response dynamically
-    const responseFields = process.env.QUIZ_RESPONSE_FIELDS?.split(',') || 
+    const responseFields = process.env.QUIZ_RESPONSE_FIELDS?.split(',') ||
       ['recommendations', 'userPreferences']
-    
+
     const responseData = {}
     if (responseFields.includes('recommendations')) {
       responseData.recommendations = recommendations
@@ -505,7 +505,7 @@ router.post("/submit", createValidationRules(), auth, async (req, res) => {
     }
     if (responseFields.includes('personalizedInsights')) {
       responseData.personalizedInsights = await callExternalAPI(
-        process.env.INSIGHTS_API_URL, 
+        process.env.INSIGHTS_API_URL,
         { userId: user._id, preferences, recommendations }
       )
     }
@@ -540,17 +540,17 @@ router.get("/history", auth, async (req, res) => {
   try {
     // Dynamic populate fields
     const populateFields = process.env.QUIZ_HISTORY_POPULATE_FIELDS || "make model year price.msrp images"
-    
+
     // Dynamic select fields
     const selectFields = process.env.QUIZ_HISTORY_SELECT_FIELDS || "quizResults"
-    
+
     const user = await User.findById(req.user.userId)
       .populate(`quizResults.recommendations.vehicleId`, populateFields)
       .select(selectFields)
 
     // Filter quiz results based on configuration
     let quizHistory = user.quizResults
-    
+
     // Limit history count
     const historyLimit = parseInt(process.env.QUIZ_HISTORY_LIMIT)
     if (historyLimit && quizHistory.length > historyLimit) {
@@ -563,7 +563,7 @@ router.get("/history", auth, async (req, res) => {
         userId: user._id,
         quizCount: quizHistory.length
       })
-      
+
       if (analyticsData?.insights) {
         quizHistory = quizHistory.map(quiz => ({
           ...quiz.toObject(),
@@ -575,7 +575,7 @@ router.get("/history", auth, async (req, res) => {
     // Build response dynamically
     const responseFields = process.env.HISTORY_RESPONSE_FIELDS?.split(',') || ['quizHistory']
     const responseData = {}
-    
+
     if (responseFields.includes('quizHistory')) {
       responseData.quizHistory = quizHistory
     }

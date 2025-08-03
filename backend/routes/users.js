@@ -1,7 +1,7 @@
 const express = require("express")
 const { body, validationResult } = require("express-validator")
 const User = require("../models/User")
-const auth = require("../middleware/auth")
+const { auth } = require("../middleware/auth")
 
 const router = express.Router()
 
@@ -36,12 +36,12 @@ const userConfig = {
     serverError: process.env.SERVER_ERROR_MESSAGE || "Server error"
   },
   activity: {
-    types: process.env.ACTIVITY_TYPES?.split(',') || 
+    types: process.env.ACTIVITY_TYPES?.split(',') ||
       ['view', 'favorite', 'compare', 'quiz', 'charging', 'search', 'download'],
     maxActivities: parseInt(process.env.MAX_ACTIVITY_ITEMS) || 50,
     colors: process.env.ACTIVITY_COLORS ? JSON.parse(process.env.ACTIVITY_COLORS) : {
       view: "green",
-      favorite: "blue", 
+      favorite: "blue",
       compare: "purple",
       quiz: "orange",
       charging: "green",
@@ -71,7 +71,7 @@ const userConfig = {
 // API integration helper
 const callExternalAPI = async (endpoint, data, method = 'POST') => {
   if (!endpoint) return null
-  
+
   try {
     const response = await fetch(endpoint, {
       method,
@@ -81,7 +81,7 @@ const callExternalAPI = async (endpoint, data, method = 'POST') => {
       },
       body: JSON.stringify(data)
     })
-    
+
     if (response.ok) {
       return await response.json()
     }
@@ -94,26 +94,26 @@ const callExternalAPI = async (endpoint, data, method = 'POST') => {
 // Dynamic validation rules builder
 const createValidationRules = (type) => {
   const rules = []
-  
+
   switch (type) {
     case 'updateProfile':
       rules.push(
         body("firstName").optional().trim()
-          .isLength({ 
-            min: userConfig.validation.name.minLength, 
-            max: userConfig.validation.name.maxLength 
+          .isLength({
+            min: userConfig.validation.name.minLength,
+            max: userConfig.validation.name.maxLength
           })
           .withMessage(`First name must be ${userConfig.validation.name.minLength}-${userConfig.validation.name.maxLength} characters`),
         body("lastName").optional().trim()
-          .isLength({ 
-            min: userConfig.validation.name.minLength, 
-            max: userConfig.validation.name.maxLength 
+          .isLength({
+            min: userConfig.validation.name.minLength,
+            max: userConfig.validation.name.maxLength
           })
           .withMessage(`Last name must be ${userConfig.validation.name.minLength}-${userConfig.validation.name.maxLength} characters`),
         body("email").optional().isEmail().normalizeEmail().withMessage("Please provide a valid email")
       )
       break
-      
+
     case 'trackActivity':
       rules.push(
         body("type").exists().withMessage("Activity type is required")
@@ -122,14 +122,14 @@ const createValidationRules = (type) => {
         body("itemId").optional().isMongoId().withMessage("Invalid item ID")
       )
       break
-      
+
     case 'updatePreferences':
       rules.push(
         body("preferences").isObject().withMessage("Preferences must be an object")
       )
       break
   }
-  
+
   return rules
 }
 
@@ -148,16 +148,16 @@ router.get("/profile", auth, async (req, res) => {
     let profileEnhancements = {}
     if (process.env.PROFILE_ENHANCEMENT_API_URL) {
       profileEnhancements = await callExternalAPI(
-        process.env.PROFILE_ENHANCEMENT_API_URL, 
-        { userId: user._id }, 
+        process.env.PROFILE_ENHANCEMENT_API_URL,
+        { userId: user._id },
         'GET'
       ) || {}
     }
 
     // Build response dynamically
-    const profileFields = process.env.PROFILE_RESPONSE_FIELDS?.split(',') || 
+    const profileFields = process.env.PROFILE_RESPONSE_FIELDS?.split(',') ||
       ['id', 'firstName', 'lastName', 'email', 'isEmailVerified', 'preferences', 'createdAt', 'lastLogin']
-    
+
     const userResponse = {}
     profileFields.forEach(field => {
       switch (field) {
@@ -237,9 +237,9 @@ router.put("/profile", createValidationRules('updateProfile'), auth, async (req,
     }
 
     // Dynamic field updates
-    const updateableFields = process.env.PROFILE_UPDATEABLE_FIELDS?.split(',') || 
+    const updateableFields = process.env.PROFILE_UPDATEABLE_FIELDS?.split(',') ||
       ['firstName', 'lastName', 'email']
-    
+
     const updateData = {}
     updateableFields.forEach(field => {
       if (req.body[field] !== undefined) {
@@ -255,7 +255,7 @@ router.put("/profile", createValidationRules('updateProfile'), auth, async (req,
           email: updateData.email,
           userId: user._id
         })
-        
+
         if (emailValidation?.blocked) {
           return res.status(400).json({
             success: false,
@@ -271,7 +271,7 @@ router.put("/profile", createValidationRules('updateProfile'), auth, async (req,
           message: userConfig.messages.emailExists,
         })
       }
-      
+
       user.email = updateData.email
       if (userConfig.features.enableEmailVerificationReset) {
         user.isEmailVerified = false
@@ -307,9 +307,9 @@ router.put("/profile", createValidationRules('updateProfile'), auth, async (req,
     }
 
     // Build response
-    const responseFields = process.env.PROFILE_UPDATE_RESPONSE_FIELDS?.split(',') || 
+    const responseFields = process.env.PROFILE_UPDATE_RESPONSE_FIELDS?.split(',') ||
       ['id', 'firstName', 'lastName', 'email', 'isEmailVerified', 'preferences']
-    
+
     const userResponse = {}
     responseFields.forEach(field => {
       switch (field) {
@@ -363,11 +363,11 @@ router.get("/stats", auth, async (req, res) => {
     if (userConfig.features.enableExternalStats) {
       // Get stats from external API
       const externalStats = await callExternalAPI(
-        process.env.USER_STATS_API_URL, 
-        { userId: user._id }, 
+        process.env.USER_STATS_API_URL,
+        { userId: user._id },
         'GET'
       )
-      
+
       if (externalStats) {
         stats = externalStats
       }
@@ -459,11 +459,11 @@ router.get("/activity", auth, async (req, res) => {
     // Get activities from external API
     if (process.env.ACTIVITY_FEED_API_URL) {
       const externalActivities = await callExternalAPI(
-        process.env.ACTIVITY_FEED_API_URL, 
-        { userId: user._id, limit: userConfig.activity.maxActivities }, 
+        process.env.ACTIVITY_FEED_API_URL,
+        { userId: user._id, limit: userConfig.activity.maxActivities },
         'GET'
       )
-      
+
       if (externalActivities?.activities) {
         activities = externalActivities.activities
       }
@@ -480,18 +480,18 @@ router.get("/activity", auth, async (req, res) => {
       ]
 
       activities = sampleActivities.map(activity => {
-        const timestamp = activity.hours ? 
+        const timestamp = activity.hours ?
           new Date(Date.now() - activity.hours * 60 * 60 * 1000) :
           activity.days ?
-          new Date(Date.now() - activity.days * 24 * 60 * 60 * 1000) :
-          new Date(Date.now() - activity.weeks * 7 * 24 * 60 * 60 * 1000)
+            new Date(Date.now() - activity.days * 24 * 60 * 60 * 1000) :
+            new Date(Date.now() - activity.weeks * 7 * 24 * 60 * 60 * 1000)
 
         return {
           type: activity.type,
           text: activity.text,
           time: activity.hours ? `${activity.hours} hours ago` :
-                activity.days ? `${activity.days} day${activity.days > 1 ? 's' : ''} ago` :
-                `${activity.weeks} week${activity.weeks > 1 ? 's' : ''} ago`,
+            activity.days ? `${activity.days} day${activity.days > 1 ? 's' : ''} ago` :
+              `${activity.weeks} week${activity.weeks > 1 ? 's' : ''} ago`,
           icon: userConfig.activity.icons[activity.type] || "fas fa-circle",
           color: userConfig.activity.colors[activity.type] || "gray",
           timestamp
@@ -671,7 +671,7 @@ router.put("/preferences", createValidationRules('updatePreferences'), auth, asy
 
     // Merge preferences based on configuration
     const mergeStrategy = process.env.PREFERENCE_MERGE_STRATEGY || 'merge' // 'merge' or 'replace'
-    
+
     if (mergeStrategy === 'replace') {
       user.preferences = preferences
     } else {

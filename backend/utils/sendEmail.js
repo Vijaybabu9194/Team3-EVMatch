@@ -67,7 +67,7 @@ const emailConfig = {
 // API integration helper
 const callExternalAPI = async (endpoint, data, method = 'POST') => {
   if (!endpoint) return null
-  
+
   try {
     const response = await fetch(endpoint, {
       method,
@@ -77,7 +77,7 @@ const callExternalAPI = async (endpoint, data, method = 'POST') => {
       },
       body: JSON.stringify(data)
     })
-    
+
     if (response.ok) {
       return await response.json()
     }
@@ -97,7 +97,7 @@ const getEmailTemplate = async (templateType, data) => {
       brand: emailConfig.templates.fallbackAppName,
       color: emailConfig.templates.fallbackColor
     })
-    
+
     if (externalTemplate?.html) {
       return externalTemplate.html
     }
@@ -112,15 +112,15 @@ const getLocalTemplate = (templateType, data) => {
   const appName = emailConfig.templates.fallbackAppName
   const brandColor = emailConfig.templates.fallbackColor
   const baseUrl = emailConfig.templates.baseUrl || process.env.FRONTEND_URL || 'http://localhost:3000'
-  
-  const templateMappings = process.env.TEMPLATE_MAPPINGS ? 
+
+  const templateMappings = process.env.TEMPLATE_MAPPINGS ?
     JSON.parse(process.env.TEMPLATE_MAPPINGS) : {}
 
   const templates = {
     emailVerification: (data) => {
       const expiryTime = emailConfig.templates.expiryTimes.emailVerification
       const customFields = templateMappings.emailVerification || {}
-      
+
       return `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <h2 style="color: ${brandColor};">Welcome to ${appName}!</h2>
@@ -140,11 +140,11 @@ const getLocalTemplate = (templateType, data) => {
         </div>
       `
     },
-    
+
     passwordReset: (data) => {
       const expiryTime = emailConfig.templates.expiryTimes.passwordReset
       const customFields = templateMappings.passwordReset || {}
-      
+
       return `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <h2 style="color: ${brandColor};">${customFields.title || 'Password Reset Request'}</h2>
@@ -272,7 +272,7 @@ const createTransporter = () => {
 
     case 'smtp':
     default:
-      return nodemailer.createTransporter(emailConfig.smtp)
+      return nodemailer.createTransport(emailConfig.smtp)
   }
 }
 
@@ -374,23 +374,23 @@ const logEmailAnalytics = async (options, success, error = null) => {
 // Fallback provider
 const sendWithFallback = async (mailOptions) => {
   const primaryTransporter = createTransporter()
-  
+
   try {
     return await primaryTransporter.sendMail(mailOptions)
   } catch (error) {
     console.error('Primary email provider failed:', error)
-    
+
     if (emailConfig.features.enableFallbackProvider && emailConfig.providers.fallback) {
       console.log('Attempting fallback provider...')
-      
+
       // Temporarily switch to fallback provider
       const originalProvider = emailConfig.providers.primary
       emailConfig.providers.primary = emailConfig.providers.fallback
-      
+
       try {
         const fallbackTransporter = createTransporter()
         const result = await fallbackTransporter.sendMail(mailOptions)
-        
+
         // Log fallback usage
         await callExternalAPI(process.env.FALLBACK_LOG_API_URL, {
           originalProvider: originalProvider,
@@ -398,14 +398,14 @@ const sendWithFallback = async (mailOptions) => {
           error: error.message,
           timestamp: new Date().toISOString()
         })
-        
+
         return result
       } finally {
         // Restore original provider
         emailConfig.providers.primary = originalProvider
       }
     }
-    
+
     throw error
   }
 }
@@ -437,7 +437,7 @@ const sendEmail = async (options) => {
     }
 
     // Build email options dynamically
-    const fromAddress = options.from || 
+    const fromAddress = options.from ||
       `${emailConfig.sender.name} <${emailConfig.sender.email}>`
 
     const mailOptions = {
@@ -468,7 +468,7 @@ const sendEmail = async (options) => {
 
     // Send email with fallback support
     const info = await sendWithFallback(mailOptions)
-    
+
     console.log("✅ Email sent successfully:", info.messageId)
 
     // Track email
@@ -519,11 +519,11 @@ const sendEmail = async (options) => {
 const sendBulkEmail = async (recipients, template, data, subject) => {
   const results = []
   const batchSize = parseInt(process.env.BULK_EMAIL_BATCH_SIZE) || 10
-  
+
   for (let i = 0; i < recipients.length; i += batchSize) {
     const batch = recipients.slice(i, i + batchSize)
-    
-    const batchPromises = batch.map(recipient => 
+
+    const batchPromises = batch.map(recipient =>
       sendEmail({
         to: recipient,
         subject,
@@ -531,17 +531,17 @@ const sendBulkEmail = async (recipients, template, data, subject) => {
         data: { ...data, email: recipient }
       }).catch(error => ({ error: error.message, recipient }))
     )
-    
+
     const batchResults = await Promise.all(batchPromises)
     results.push(...batchResults)
-    
+
     // Rate limiting delay between batches
     if (i + batchSize < recipients.length) {
       const delay = parseInt(process.env.BULK_EMAIL_DELAY) || 1000
       await new Promise(resolve => setTimeout(resolve, delay))
     }
   }
-  
+
   return results
 }
 
@@ -556,7 +556,7 @@ const healthCheck = async () => {
   try {
     const transporter = createTransporter()
     await transporter.verify()
-    
+
     return {
       status: 'healthy',
       provider: emailConfig.providers.primary,

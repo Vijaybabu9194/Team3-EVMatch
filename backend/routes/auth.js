@@ -3,8 +3,8 @@ const bcrypt = require("bcryptjs")
 const jwt = require("jsonwebtoken")
 const { body, validationResult } = require("express-validator")
 const User = require("../models/User")
-const auth = require("../middleware/auth")
-const sendEmail = require("../utils/sendEmail")
+const { auth } = require("../middleware/auth")
+const { sendEmail } = require("../utils/sendEmail")
 
 const router = express.Router()
 
@@ -60,7 +60,7 @@ const authConfig = {
 // Dynamic validation rules builder
 const createValidationRules = (type) => {
   const rules = []
-  
+
   switch (type) {
     case 'register':
       rules.push(
@@ -99,7 +99,7 @@ const createValidationRules = (type) => {
     default:
       break
   }
-  
+
   return rules
 }
 
@@ -126,6 +126,72 @@ const buildEmailTemplate = (type, data) => {
         </div>
       `
     },
+    otp_verification: {
+      subject: `Your ${data.appName} Verification Code`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <div style="text-align: center; margin-bottom: 30px;">
+            <h1 style="color: ${authConfig.branding.brandColor}; margin: 0;">⚡ ${data.appName}</h1>
+          </div>
+          
+          <h2 style="color: #1f2937; margin-bottom: 20px;">Welcome to ${data.appName}!</h2>
+          
+          <p style="color: #4b5563; font-size: 16px; line-height: 1.6;">Hi ${data.firstName},</p>
+          
+          <p style="color: #4b5563; font-size: 16px; line-height: 1.6;">
+            Thank you for joining ${data.appName}! To complete your registration and verify your email address, 
+            please use the verification code below:
+          </p>
+          
+          <div style="text-align: center; margin: 40px 0;">
+            <div style="background: #f3f4f6; border: 2px dashed ${authConfig.branding.brandColor}; border-radius: 12px; padding: 30px; display: inline-block;">
+              <div style="color: #6b7280; font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px;">
+                Verification Code
+              </div>
+              <div style="font-size: 36px; font-weight: bold; color: ${authConfig.branding.brandColor}; letter-spacing: 8px; font-family: 'Courier New', monospace;">
+                ${data.otp}
+              </div>
+            </div>
+          </div>
+          
+          <div style="background: #fef3c7; border-left: 4px solid #f59e0b; padding: 16px; margin: 20px 0; border-radius: 4px;">
+            <p style="color: #92400e; font-size: 14px; margin: 0;">
+              <strong>⏰ Important:</strong> This verification code will expire in 10 minutes for security reasons.
+            </p>
+          </div>
+          
+          <p style="color: #4b5563; font-size: 16px; line-height: 1.6;">
+            Enter this code on the verification page to activate your account and start exploring electric vehicles!
+          </p>
+          
+          <div style="background: #f8fafc; border-radius: 8px; padding: 20px; margin: 30px 0;">
+            <h3 style="color: #1f2937; margin: 0 0 15px 0; font-size: 18px;">What's next?</h3>
+            <ul style="color: #4b5563; margin: 0; padding-left: 20px;">
+              <li style="margin-bottom: 8px;">🔍 Discover thousands of electric vehicles</li>
+              <li style="margin-bottom: 8px;">📊 Compare specs, prices, and features</li>
+              <li style="margin-bottom: 8px;">📍 Find nearby charging stations</li>
+              <li style="margin-bottom: 8px;">⭐ Save your favorite EVs</li>
+            </ul>
+          </div>
+          
+          <p style="color: #6b7280; font-size: 14px; line-height: 1.6;">
+            If you didn't request this verification code, you can safely ignore this email.
+          </p>
+          
+          <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;">
+          
+          <div style="text-align: center;">
+            <p style="color: #6b7280; font-size: 14px; margin: 0;">
+              Best regards,<br>
+              <strong>The ${data.appName} Team</strong>
+            </p>
+            <p style="color: #9ca3af; font-size: 12px; margin: 10px 0 0 0;">
+              This email was sent to ${data.email || 'your email address'}
+            </p>
+          </div>
+        </div>
+      `
+    },
     passwordReset: {
       subject: `Reset Your ${authConfig.branding.appName} Password`,
       html: `
@@ -148,14 +214,14 @@ const buildEmailTemplate = (type, data) => {
       `
     }
   }
-  
+
   return templates[type] || {}
 }
 
 // API integration helper
 const callExternalAPI = async (endpoint, data, method = 'POST') => {
   if (!endpoint) return null
-  
+
   try {
     const response = await fetch(endpoint, {
       method,
@@ -165,7 +231,7 @@ const callExternalAPI = async (endpoint, data, method = 'POST') => {
       },
       body: JSON.stringify(data)
     })
-    
+
     if (response.ok) {
       return await response.json()
     }
@@ -196,7 +262,7 @@ router.post("/register", createValidationRules('register'), async (req, res) => 
       const validationResult = await callExternalAPI(process.env.USER_VALIDATION_API_URL, {
         email, firstName, lastName
       })
-      
+
       if (validationResult?.blocked) {
         return res.status(403).json({
           success: false,
@@ -214,46 +280,49 @@ router.post("/register", createValidationRules('register'), async (req, res) => 
       })
     }
 
-    // Hash password
-    const salt = await bcrypt.genSalt(authConfig.validation.password.saltRounds)
-    const hashedPassword = await bcrypt.hash(password, salt)
-
-    // Create user
+    // Create user (password will be hashed by pre-save hook)
     const user = new User({
       firstName,
       lastName,
       email,
-      password: hashedPassword,
-      isEmailVerified: !authConfig.features.enableEmailVerification,
+      password, // Use plain password - pre-save hook will hash it
+      isEmailVerified: false, // Always false for OTP verification
     })
 
     await user.save()
 
-    // Generate email verification token
-    let verificationToken = null
-    if (authConfig.features.enableEmailVerification) {
-      verificationToken = jwt.sign(
-        { userId: user._id }, 
-        process.env.JWT_SECRET, 
-        { expiresIn: authConfig.tokens.verificationExpiry }
-      )
+    // Generate OTP for email verification
+    const otp = user.generateOTP()
+    await user.save()
 
-      // Send verification email
-      try {
-        const emailTemplate = buildEmailTemplate('verification', { firstName, token: verificationToken })
-        await sendEmail({
-          to: email,
-          ...emailTemplate
+    // In development, log OTP to console
+    if (process.env.NODE_ENV === 'development') {
+      console.log(`\n🔐 OTP for ${email}: ${otp}`);
+      console.log(`⏰ OTP expires in 10 minutes\n`);
+    }
+
+    // Send OTP email
+    try {
+      const emailTemplate = buildEmailTemplate('otp_verification', {
+        firstName,
+        otp,
+        appName: authConfig.branding.appName
+      })
+      await sendEmail({
+        to: email,
+        ...emailTemplate
+      })
+    } catch (emailError) {
+      console.error("Failed to send OTP email:", emailError)
+      // In development, don't fail if email doesn't work
+      if (process.env.NODE_ENV !== 'development') {
+        await User.findByIdAndDelete(user._id)
+        return res.status(500).json({
+          success: false,
+          message: "Failed to send verification email. Please try again."
         })
-      } catch (emailError) {
-        console.error("Failed to send verification email:", emailError)
-        if (authConfig.features.strictValidation) {
-          await User.findByIdAndDelete(user._id)
-          return res.status(500).json({
-            success: false,
-            message: "Failed to send verification email"
-          })
-        }
+      } else {
+        console.log("⚠️ Email sending failed in development mode, but continuing...")
       }
     }
 
@@ -268,9 +337,7 @@ router.post("/register", createValidationRules('register'), async (req, res) => 
       })
     }
 
-    const responseMessage = authConfig.features.enableEmailVerification
-      ? "User registered successfully. Please check your email to verify your account."
-      : "User registered successfully."
+    const responseMessage = "User registered successfully. Please check your email for the verification code."
 
     res.status(201).json({
       success: true,
@@ -282,6 +349,7 @@ router.post("/register", createValidationRules('register'), async (req, res) => 
           lastName: user.lastName,
           email: user.email,
           isEmailVerified: user.isEmailVerified,
+          needsOtpVerification: true,
         },
       },
     })
@@ -324,7 +392,7 @@ router.post("/login", createValidationRules('login'), async (req, res) => {
           userAgent: req.get('User-Agent')
         })
       }
-      
+
       return res.status(401).json({
         success: false,
         message: authConfig.messages.invalidCredentials,
@@ -346,10 +414,20 @@ router.post("/login", createValidationRules('login'), async (req, res) => {
           userAgent: req.get('User-Agent')
         })
       }
-      
+
       return res.status(401).json({
         success: false,
         message: authConfig.messages.invalidCredentials,
+      })
+    }
+
+    // Check if email is verified
+    if (!user.isEmailVerified) {
+      return res.status(403).json({
+        success: false,
+        message: "Please verify your email address before logging in. Check your email for the verification code.",
+        needsEmailVerification: true,
+        userEmail: email
       })
     }
 
@@ -392,9 +470,9 @@ router.post("/login", createValidationRules('login'), async (req, res) => {
     }
 
     // Build response user object dynamically
-    const userFields = process.env.LOGIN_RESPONSE_FIELDS?.split(',') || 
+    const userFields = process.env.LOGIN_RESPONSE_FIELDS?.split(',') ||
       ['id', 'firstName', 'lastName', 'email', 'isEmailVerified', 'preferences', 'lastLogin']
-    
+
     const userResponse = {}
     userFields.forEach(field => {
       switch (field) {
@@ -440,9 +518,9 @@ router.get("/me", auth, async (req, res) => {
     }
 
     // Build response user object dynamically
-    const userFields = process.env.USER_PROFILE_FIELDS?.split(',') || 
+    const userFields = process.env.USER_PROFILE_FIELDS?.split(',') ||
       ['id', 'firstName', 'lastName', 'email', 'isEmailVerified', 'preferences', 'createdAt', 'lastLogin']
-    
+
     const userResponse = {}
     userFields.forEach(field => {
       switch (field) {
@@ -467,6 +545,159 @@ router.get("/me", auth, async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Server error",
+    })
+  }
+})
+
+// @route   POST /api/auth/verify-otp
+// @desc    Verify OTP for email verification
+// @access  Public
+router.post("/verify-otp", [
+  body("email").isEmail().normalizeEmail().withMessage("Please provide a valid email"),
+  body("otp").isLength({ min: 6, max: 6 }).withMessage("OTP must be 6 digits")
+], async (req, res) => {
+  try {
+    const errors = validationResult(req)
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        success: false,
+        message: authConfig.messages.validation,
+        errors: errors.array(),
+      })
+    }
+
+    const { email, otp } = req.body
+
+    // Find user by email
+    const user = await User.findOne({ email })
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found"
+      })
+    }
+
+    // Check if already verified
+    if (user.isEmailVerified) {
+      return res.status(400).json({
+        success: false,
+        message: "Email is already verified"
+      })
+    }
+
+    // Verify OTP
+    const isOtpValid = user.verifyOTP(otp)
+    if (!isOtpValid) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid or expired OTP"
+      })
+    }
+
+    // Save the user with updated verification status
+    await user.save()
+
+    res.status(200).json({
+      success: true,
+      message: "Email verified successfully! You can now sign in to your account.",
+      data: {
+        user: {
+          id: user._id,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          email: user.email,
+          isEmailVerified: user.isEmailVerified,
+        },
+      },
+    })
+  } catch (error) {
+    console.error("OTP verification error:", error)
+    res.status(500).json({
+      success: false,
+      message: "Server error during OTP verification",
+    })
+  }
+})
+
+// @route   POST /api/auth/resend-otp
+// @desc    Resend OTP for email verification
+// @access  Public
+router.post("/resend-otp", [
+  body("email").isEmail().normalizeEmail().withMessage("Please provide a valid email")
+], async (req, res) => {
+  try {
+    const errors = validationResult(req)
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        success: false,
+        message: authConfig.messages.validation,
+        errors: errors.array(),
+      })
+    }
+
+    const { email } = req.body
+
+    // Find user by email
+    const user = await User.findOne({ email })
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found"
+      })
+    }
+
+    // Check if already verified
+    if (user.isEmailVerified) {
+      return res.status(400).json({
+        success: false,
+        message: "Email is already verified"
+      })
+    }
+
+    // Generate new OTP
+    const otp = user.generateOTP()
+    await user.save()
+
+    // In development, log OTP to console
+    if (process.env.NODE_ENV === 'development') {
+      console.log(`\n🔐 New OTP for ${email}: ${otp}`);
+      console.log(`⏰ OTP expires in 10 minutes\n`);
+    }
+
+    // Send OTP email
+    try {
+      const emailTemplate = buildEmailTemplate('otp_verification', {
+        firstName: user.firstName,
+        otp,
+        appName: authConfig.branding.appName,
+        email: user.email
+      })
+      await sendEmail({
+        to: email,
+        ...emailTemplate
+      })
+    } catch (emailError) {
+      console.error("Failed to send OTP email:", emailError)
+      // In development, don't fail if email doesn't work
+      if (process.env.NODE_ENV !== 'development') {
+        return res.status(500).json({
+          success: false,
+          message: "Failed to send verification email. Please try again."
+        })
+      } else {
+        console.log("⚠️ Email sending failed in development mode, but continuing...")
+      }
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "New verification code sent to your email",
+    })
+  } catch (error) {
+    console.error("Resend OTP error:", error)
+    res.status(500).json({
+      success: false,
+      message: "Server error during OTP resend",
     })
   }
 })
@@ -586,8 +817,8 @@ router.post("/forgot-password", [body("email").isEmail().normalizeEmail().withMe
 
     // Generate reset token
     const resetToken = jwt.sign(
-      { userId: user._id }, 
-      process.env.JWT_SECRET, 
+      { userId: user._id },
+      process.env.JWT_SECRET,
       { expiresIn: authConfig.tokens.resetExpiry }
     )
 
@@ -667,12 +898,8 @@ router.post("/reset-password", createValidationRules('resetPassword'), async (re
       })
     }
 
-    // Hash new password
-    const salt = await bcrypt.genSalt(authConfig.validation.password.saltRounds)
-    const hashedPassword = await bcrypt.hash(password, salt)
-
-    // Update user
-    user.password = hashedPassword
+    // Update user (password will be hashed by pre-save hook)
+    user.password = password // Use plain password - pre-save hook will hash it
     user.passwordResetToken = undefined
     user.passwordResetExpires = undefined
     await user.save()

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -23,8 +24,15 @@
         }
 
         @keyframes backgroundShift {
-            0%, 100% { background: linear-gradient(135deg, rgba(16, 185, 129, 0.9) 0%, rgba(16, 185, 129, 0.7) 100%); }
-            50% { background: linear-gradient(135deg, rgba(16, 185, 129, 0.8) 0%, rgba(16, 185, 129, 0.9) 100%); }
+
+            0%,
+            100% {
+                background: linear-gradient(135deg, rgba(16, 185, 129, 0.9) 0%, rgba(16, 185, 129, 0.7) 100%);
+            }
+
+            50% {
+                background: linear-gradient(135deg, rgba(16, 185, 129, 0.8) 0%, rgba(16, 185, 129, 0.9) 100%);
+            }
         }
 
         .container {
@@ -44,6 +52,7 @@
                 opacity: 0;
                 transform: translateY(50px);
             }
+
             to {
                 opacity: 1;
                 transform: translateY(0);
@@ -65,6 +74,7 @@
                 opacity: 0;
                 transform: translateX(-30px);
             }
+
             to {
                 opacity: 1;
                 transform: translateX(0);
@@ -96,8 +106,15 @@
         }
 
         @keyframes float {
-            0%, 100% { transform: translate(0, 0) rotate(0deg); }
-            50% { transform: translate(-20px, -20px) rotate(180deg); }
+
+            0%,
+            100% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+
+            50% {
+                transform: translate(-20px, -20px) rotate(180deg);
+            }
         }
 
         @keyframes fadeInRight {
@@ -105,6 +122,7 @@
                 opacity: 0;
                 transform: translateX(30px);
             }
+
             to {
                 opacity: 1;
                 transform: translateX(0);
@@ -124,13 +142,16 @@
                 opacity: 0;
                 transform: scale(0.3);
             }
+
             50% {
                 opacity: 1;
                 transform: scale(1.05);
             }
+
             70% {
                 transform: scale(0.9);
             }
+
             100% {
                 opacity: 1;
                 transform: scale(1);
@@ -144,8 +165,13 @@
         }
 
         @keyframes rotate {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
         }
 
         .logo-text {
@@ -174,6 +200,7 @@
                 opacity: 0;
                 transform: translateY(20px);
             }
+
             to {
                 opacity: 1;
                 transform: translateY(0);
@@ -185,8 +212,13 @@
             animation: fadeInUp 0.6s ease-out both;
         }
 
-        .form-group:nth-child(4) { animation-delay: 1.0s; }
-        .form-group:nth-child(5) { animation-delay: 1.1s; }
+        .form-group:nth-child(4) {
+            animation-delay: 1.0s;
+        }
+
+        .form-group:nth-child(5) {
+            animation-delay: 1.1s;
+        }
 
         .form-label {
             display: block;
@@ -247,8 +279,13 @@
         }
 
         @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
         }
 
         .remember-me {
@@ -338,6 +375,7 @@
                 opacity: 0;
                 transform: translateY(30px);
             }
+
             to {
                 opacity: 1;
                 transform: translateY(0);
@@ -427,6 +465,7 @@
                 opacity: 0;
                 transform: translateX(30px);
             }
+
             to {
                 opacity: 1;
                 transform: translateX(0);
@@ -453,9 +492,17 @@
             animation: slideInRight 0.6s ease-out both;
         }
 
-        .feature:nth-child(3) { animation-delay: 1.2s; }
-        .feature:nth-child(4) { animation-delay: 1.4s; }
-        .feature:nth-child(5) { animation-delay: 1.6s; }
+        .feature:nth-child(3) {
+            animation-delay: 1.2s;
+        }
+
+        .feature:nth-child(4) {
+            animation-delay: 1.4s;
+        }
+
+        .feature:nth-child(5) {
+            animation-delay: 1.6s;
+        }
 
         .feature-icon {
             width: 50px;
@@ -515,8 +562,13 @@
         }
 
         @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
         }
 
         .demo-credentials {
@@ -556,16 +608,17 @@
                 flex-direction: column;
                 max-width: 500px;
             }
-            
-            .form-section, .info-section {
+
+            .form-section,
+            .info-section {
                 width: 100%;
             }
-            
+
             .form-section {
                 order: 2;
                 padding: 30px;
             }
-            
+
             .info-section {
                 order: 1;
                 padding: 30px;
@@ -573,6 +626,7 @@
         }
     </style>
 </head>
+
 <body>
     <div class="container">
         <div class="form-section">
@@ -580,32 +634,34 @@
                 <span class="logo-icon">⚡</span>
                 <span class="logo-text">EVMatch</span>
             </div>
-            
+
             <h1 class="form-title">Welcome Back</h1>
             <p class="form-subtitle">Sign in to your EVMatch account</p>
-            
+
             <div id="message-container"></div>
-            
-            
+
+
             <!-- Demo Credentials Helper -->
             <div class="demo-credentials" onclick="fillDemoCredentials()">
                 💡 Or click here for demo credentials: admin@evmatch.com
             </div>
-            
+
             <form id="signinForm">
                 <div class="form-group">
                     <label class="form-label">Email Address</label>
-                    <input type="email" class="form-input" placeholder="✉️ Enter your email" id="email" name="email" required>
+                    <input type="email" class="form-input" placeholder="✉️ Enter your email" id="email" name="email"
+                        required>
                 </div>
-                
+
                 <div class="form-group">
                     <label class="form-label">Password</label>
                     <div class="password-input">
-                        <input type="password" class="form-input" placeholder="🔒 Enter your password" id="password" name="password" required>
+                        <input type="password" class="form-input" placeholder="🔒 Enter your password" id="password"
+                            name="password" required>
                         <span class="password-toggle" onclick="togglePassword('password')">👁️</span>
                     </div>
                 </div>
-                
+
                 <div class="form-options">
                     <div class="remember-me">
                         <input type="checkbox" class="checkbox" id="remember" name="remember">
@@ -613,43 +669,43 @@
                     </div>
                     <a href="forgot-password.html" class="forgot-password">Forgot Password?</a>
                 </div>
-                
+
                 <button type="submit" class="sign-in-btn" id="submitBtn">
                     <span id="btnText">Sign In →</span>
                     <div id="btnSpinner" class="loading-spinner" style="display: none;"></div>
                 </button>
-                
+
                 <div class="divider">
                     <span>or</span>
                 </div>
-                
+
                 <button type="button" class="google-btn" onclick="handleGoogleSignIn()">
                     <span style="font-weight: bold; color: #4285f4;">G</span>
                     Continue with Google
                 </button>
-                
+
                 <div class="sign-up-link">
                     Don't have an account? <a href="signup.html">Sign up</a>
                 </div>
             </form>
         </div>
-        
+
         <div class="info-section">
             <h2 class="info-title">Find Your Perfect Electric Vehicle</h2>
             <p class="info-subtitle">
                 Discover, compare, and choose from thousands of electric vehicles with our intelligent matching system.
             </p>
-            
+
             <div class="feature">
                 <div class="feature-icon">🔍</div>
                 <div class="feature-text">Smart EV Discovery</div>
             </div>
-            
+
             <div class="feature">
                 <div class="feature-icon">📊</div>
                 <div class="feature-text">Vehicle Comparison</div>
             </div>
-            
+
             <div class="feature">
                 <div class="feature-icon">📍</div>
                 <div class="feature-text">Charging Station Locator</div>
@@ -659,8 +715,8 @@
 
     <script>
         // API Configuration
-        const API_BASE_URL = 'http://localhost:5000/api';
-        
+        const API_BASE_URL = 'http://localhost:3000/api';
+
         // Demo credentials for testing
         const DEMO_CREDENTIALS = {
             email: "admin@evmatch.com",
@@ -697,7 +753,7 @@
             const usersToSave = REGISTERED_USERS.filter(user => user.email !== "admin@evmatch.com");
             localStorage.setItem('registeredUsers', JSON.stringify(usersToSave));
         }
-        
+
         // DOM Elements
         const signinForm = document.getElementById('signinForm');
         const submitBtn = document.getElementById('submitBtn');
@@ -708,10 +764,10 @@
         // Form submission handler - FIXED FOR PROPER USER REGISTRATION
         signinForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            
+
             // Load any registered users from localStorage first
             loadRegisteredUsers();
-            
+
             const formData = new FormData(signinForm);
             const email = formData.get('email').trim();
             const password = formData.get('password');
@@ -730,9 +786,58 @@
             clearMessages();
 
             try {
-                // Check local registered users first
-                const user = REGISTERED_USERS.find(u => 
-                    u.email.toLowerCase() === email.toLowerCase() && 
+                // Try API login first
+                const response = await fetch(`${API_BASE_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    console.log('✅ API login successful');
+
+                    // Store token
+                    const storage = remember ? localStorage : sessionStorage;
+                    storage.setItem('authToken', data.data.token);
+                    storage.setItem('user', JSON.stringify(data.data.user));
+
+                    showMessage('✅ Login successful! Redirecting to dashboard...', 'success');
+
+                    setTimeout(() => {
+                        window.location.href = 'dashboard.html';
+                    }, 1000);
+                    return;
+                } else {
+                    // Handle API error response
+                    if (data.needsEmailVerification) {
+                        // Store email for OTP verification
+                        localStorage.setItem('otpEmail', data.userEmail || email);
+
+                        showMessage('📧 Please verify your email address. Redirecting to verification page...', 'error');
+
+                        setTimeout(() => {
+                            window.location.href = `verify-otp.html?email=${encodeURIComponent(data.userEmail || email)}`;
+                        }, 2000);
+                        return;
+                    }
+
+                    const errorMessage = data.message || 'Invalid email or password';
+                    showMessage(`❌ ${errorMessage}`, 'error');
+                    return;
+                }
+            } catch (apiError) {
+                console.log('API login failed, trying localStorage fallback:', apiError);
+
+                // Fallback to localStorage for existing demo users
+                // Load any registered users from localStorage first
+                loadRegisteredUsers();
+
+                const user = REGISTERED_USERS.find(u =>
+                    u.email.toLowerCase() === email.toLowerCase() &&
                     u.password === password
                 );
 
@@ -755,50 +860,15 @@
                     storage.setItem('user', JSON.stringify(userData));
 
                     showMessage('✅ Login successful! Redirecting to dashboard...', 'success');
-                    
+
                     setTimeout(() => {
                         window.location.href = 'dashboard.html';
                     }, 1000);
                     return;
                 }
 
-                // If local auth failed, try API as backup
-                try {
-                    const response = await fetch(`${API_BASE_URL}/auth/login`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                        },
-                        body: JSON.stringify({ email, password })
-                    });
-
-                    const data = await response.json();
-
-                    if (data.success) {
-                        console.log('✅ API login successful');
-
-                        // Store token
-                        const storage = remember ? localStorage : sessionStorage;
-                        storage.setItem('authToken', data.data.token);
-                        storage.setItem('user', JSON.stringify(data.data.user));
-
-                        showMessage('✅ Login successful! Redirecting to dashboard...', 'success');
-                        
-                        setTimeout(() => {
-                            window.location.href = 'dashboard.html';
-                        }, 1000);
-                        return;
-                    }
-                } catch (apiError) {
-                    console.log('API login failed:', apiError);
-                }
-
-                // If both failed
-                showMessage('❌ Invalid email or password. Please check your credentials or create an account.', 'error');
-
-            } catch (error) {
-                console.error('Login error:', error);
-                showMessage('❌ An unexpected error occurred. Please try again.', 'error');
+                // If both API and local storage failed
+                showMessage('❌ Unable to connect to server. Please check your internet connection.', 'error');
             } finally {
                 setLoadingState(false);
             }
@@ -832,7 +902,7 @@
         function showFieldError(fieldId, message) {
             const field = document.getElementById(fieldId);
             field.classList.add('error');
-            
+
             // Remove existing error message
             const existingError = field.parentNode.querySelector('.field-error');
             if (existingError) {
@@ -861,7 +931,7 @@
         function showMessage(message, type) {
             const messageDiv = document.createElement('div');
             messageDiv.className = type === 'success' ? 'success-message' : 'error-message';
-            
+
             messageDiv.innerHTML = `<span>${message}</span>`;
 
             messageContainer.innerHTML = '';
@@ -891,7 +961,7 @@
         function togglePassword(inputId) {
             const input = document.getElementById(inputId);
             const toggle = input.parentElement.querySelector('.password-toggle');
-            
+
             if (input.type === 'password') {
                 input.type = 'text';
                 toggle.textContent = '🙈';
@@ -913,15 +983,20 @@
             showMessage('Google Sign-In integration would be implemented here with OAuth 2.0', 'error');
         }
 
-        // Check if user is already logged in and load registered users
+        // Check for URL parameters (like success messages from signup)
         window.addEventListener('load', () => {
             loadRegisteredUsers(); // Load any registered users
-            const token = localStorage.getItem('authToken') || sessionStorage.getItem('authToken');
-            if (token) {
-                console.log('User already logged in, redirecting to dashboard');
-                window.location.href = 'dashboard.html';
+
+            // Check for URL parameters for messages
+            const urlParams = new URLSearchParams(window.location.search);
+            const message = urlParams.get('message');
+            if (message) {
+                showMessage(message, 'success');
+                // Clean URL
+                window.history.replaceState({}, document.title, window.location.pathname);
             }
         });
     </script>
 </body>
+
 </html>

@@ -3,7 +3,7 @@ const { body, validationResult } = require("express-validator")
 const axios = require("axios")
 const _ = require("lodash")
 const Vehicle = require("../models/Vehicle")
-const auth = require("../middleware/auth")
+const { auth } = require("../middleware/auth")
 
 const router = express.Router()
 
